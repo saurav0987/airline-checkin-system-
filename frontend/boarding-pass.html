@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boarding Pass - SkyHigh Airlines</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="boarding-pass-page">
+  <nav class="navbar">
+    <div class="container">
+      <div class="logo">✈️ SkyHigh Airlines</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="login.html" id="navUser"></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="boarding-pass-wrapper reveal">
+    <section class="boarding-pass-ticket" id="ticket">
+      <header class="ticket-header">
+        <div>
+          <p class="ticket-airline">SkyHigh Airlines</p>
+          <h1 id="ticketFlight">Flight SH000</h1>
+          <p class="ticket-route" id="ticketRoute">From ✈️ To</p>
+        </div>
+        <div class="ticket-meta">
+          <p>Gate</p>
+          <span id="ticketGate">—</span>
+        </div>
+      </header>
+
+      <div class="ticket-body">
+        <div class="ticket-row">
+          <div class="ticket-field">
+            <p>Passenger</p>
+            <h2 id="ticketName">—</h2>
+          </div>
+          <div class="ticket-field">
+            <p>Seat</p>
+            <h2 id="ticketSeat">—</h2>
+          </div>
+          <div class="ticket-field">
+            <p>Boarding Time</p>
+            <h2 id="ticketBoarding">—</h2>
+          </div>
+        </div>
+
+        <div class="ticket-row">
+          <div class="ticket-field">
+            <p>Boarding Pass ID</p>
+            <h3 id="ticketId">—</h3>
+          </div>
+          <div class="ticket-field">
+            <p>Issued</p>
+            <h3 id="ticketIssued">—</h3>
+          </div>
+        </div>
+      </div>
+
+      <footer class="ticket-footer">
+        <div class="ticket-code" id="ticketCode">████ ████ ████</div>
+        <div class="ticket-actions">
+          <button class="btn btn-primary" id="printBtn">🖨️ Print / Save PDF</button>
+          <button class="btn btn-secondary" id="dashboardBtn">↩️ Back to Dashboard</button>
+        </div>
+      </footer>
+    </section>
+
+    <section class="boarding-pass-empty" id="emptyState" hidden>
+      <h2>No Boarding Pass Yet</h2>
+      <p>Process a passenger from the dashboard to generate a boarding pass.</p>
+      <a class="btn btn-primary" href="dashboard.html">Go to Dashboard</a>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2024 SkyHigh Airlines. All rights reserved.</p>
+  </footer>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+
+    const ticketEl = document.getElementById('ticket');
+    const emptyState = document.getElementById('emptyState');
+
+    const passIdEl = document.getElementById('ticketId');
+    const flightEl = document.getElementById('ticketFlight');
+    const routeEl = document.getElementById('ticketRoute');
+    const gateEl = document.getElementById('ticketGate');
+    const nameEl = document.getElementById('ticketName');
+    const seatEl = document.getElementById('ticketSeat');
+    const boardingEl = document.getElementById('ticketBoarding');
+    const issuedEl = document.getElementById('ticketIssued');
+    const codeEl = document.getElementById('ticketCode');
+    const navUser = document.getElementById('navUser');
+
+    const printBtn = document.getElementById('printBtn');
+    const dashBtn = document.getElementById('dashboardBtn');
+
+    printBtn.addEventListener('click', () => window.print());
+    dashBtn.addEventListener('click', () => { window.location.href = 'dashboard.html'; });
+
+    const storedUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    if (storedUser) {
+      navUser.textContent = `Hi, ${storedUser.username}`;
+    } else {
+      navUser.textContent = 'Login';
+      navUser.href = 'login.html';
+    }
+
+    init();
+
+    async function init() {
+      const cachedPass = localStorage.getItem('selectedBoardingPass');
+      if (cachedPass) {
+        try {
+          const pass = JSON.parse(cachedPass);
+          renderTicket(pass);
+          return;
+        } catch (err) {
+          console.warn('Cached boarding pass malformed:', err);
+        }
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/boarding-pass/recent`);
+        const result = await response.json();
+        if (result.success && result.boardingPass) {
+          localStorage.setItem('selectedBoardingPass', JSON.stringify(result.boardingPass));
+          renderTicket(result.boardingPass);
+        } else {
+          showEmpty();
+        }
+      } catch (error) {
+        console.error('Unable to fetch boarding pass:', error);
+        showEmpty();
+      }
+    }
+
+    function renderTicket(pass) {
+      if (!pass) {
+        showEmpty();
+        return;
+      }
+
+      ticketEl.hidden = false;
+      emptyState.hidden = true;
+
+      passIdEl.textContent = pass.passId;
+      flightEl.textContent = `Flight ${pass.flightNumber}`;
+      routeEl.textContent = `${pass.origin || 'Origin TBD'} ✈️ ${pass.destination || 'Destination TBD'}`;
+      gateEl.textContent = pass.gate ?? '—';
+      nameEl.textContent = pass.passengerName ?? '—';
+      seatEl.textContent = pass.seat ?? '—';
+      boardingEl.textContent = formatDate(pass.boardingTime);
+      issuedEl.textContent = formatDate(pass.issuedAt);
+      codeEl.textContent = formatCode(pass.passId);
+    }
+
+    function showEmpty() {
+      ticketEl.hidden = true;
+      emptyState.hidden = false;
+    }
+
+    function formatDate(value) {
+      if (!value) return '—';
+      try {
+        return new Date(value).toLocaleString();
+      } catch (err) {
+        return value;
+      }
+    }
+
+    function formatCode(value) {
+      if (!value) return '████ ████ ████';
+      const cleaned = value.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+      return cleaned.match(/.{1,4}/g)?.join(' ') ?? cleaned;
+    }
+  </script>
+</body>
+</html>

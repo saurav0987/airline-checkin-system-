@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passenger Dashboard - SkyHigh Airlines</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="dashboard-page passenger-dashboard">
+  <div class="dashboard-background" aria-hidden="true">
+    <div class="dashboard-background__slide active"></div>
+    <div class="dashboard-background__slide"></div>
+    <div class="dashboard-background__slide"></div>
+    <div class="dashboard-background__slide"></div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container">
+      <div class="logo">✈️ SkyHigh Airlines</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><span id="roleIndicator" class="role-chip">Passenger</span></li>
+        <li><span id="userDisplay" class="nav-user"></span></li>
+        <li><a href="#" id="logoutBtn">Logout</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <section class="dashboard">
+    <div class="container">
+      <div class="dashboard-header">
+        <h1>Your trip companion</h1>
+        <p class="dashboard-tagline">Join the queue, watch your boarding status, and keep luggage details handy.</p>
+      </div>
+
+      <div class="card bg-passenger-join">
+        <h2>Join the check-in queue</h2>
+        <form id="passengerCheckinForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="pPassengerName">Passenger Name</label>
+              <input type="text" id="pPassengerName" placeholder="e.g., Alex Traveller" required />
+            </div>
+            <div class="form-group">
+              <label for="pFlightNumber">Flight Number</label>
+              <input type="text" id="pFlightNumber" placeholder="e.g., SH123" required />
+            </div>
+            <div class="form-group">
+              <label for="pSeatPreference">Seat Preference</label>
+              <select id="pSeatPreference" required>
+                <option value="any">Any</option>
+                <option value="window">Window</option>
+                <option value="aisle">Aisle</option>
+                <option value="middle">Middle</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Join Queue</button>
+        </form>
+      </div>
+
+      <div class="card bg-passenger-status">
+        <div class="card-header">
+          <h2>Your queue status</h2>
+          <button class="btn btn-secondary" id="refreshPassengerQueue">🔄 Refresh</button>
+        </div>
+        <div class="stats">
+          <div class="stat-box">
+            <h3 id="passengerQueuePosition">—</h3>
+            <p>Queue Position</p>
+          </div>
+          <div class="stat-box">
+            <h3 id="passengerQueueSize">0</h3>
+            <p>Total in Queue</p>
+          </div>
+        </div>
+        <div id="passengerQueueList"></div>
+      </div>
+
+      <div class="card bg-passenger-pass">
+        <div class="card-header">
+          <h2>Your latest boarding pass</h2>
+          <button class="btn btn-secondary" id="refreshMyPass">🔄 Refresh</button>
+        </div>
+        <div id="myBoardingPass"></div>
+      </div>
+
+      <div class="card bg-reminders">
+        <div class="card-header">
+          <h2>Recent reminders</h2>
+        </div>
+        <ul class="reminder-list" id="passengerReminders">
+          <li>Arrive at the airport at least 90 minutes before departure.</li>
+          <li>Keep your digital boarding pass accessible at security and boarding gates.</li>
+          <li>Tag luggage with your contact details for quick identification.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2024 SkyHigh Airlines. All rights reserved.</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script>
+    const apiUrl = typeof API_URL !== 'undefined' ? API_URL : 'http://localhost:3000/api';
+    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+
+    if (!currentUser) {
+      window.location.href = 'passenger-login.html';
+    } else if (currentUser.role !== 'passenger') {
+      window.location.href = 'admin-dashboard.html';
+    }
+
+    if (!currentUser || currentUser.role !== 'passenger') {
+      throw new Error('Redirecting to appropriate portal.');
+    }
+
+    document.getElementById('userDisplay').textContent = `Hi, ${currentUser.username}`;
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem('currentUser');
+      window.location.href = 'login.html';
+    });
+
+    const storedQueueNameKey = 'passengerQueueName';
+    const nameField = document.getElementById('pPassengerName');
+    const defaultPassengerName = localStorage.getItem(storedQueueNameKey) || currentUser.username;
+    if (nameField) {
+      nameField.value = defaultPassengerName;
+    }
+
+    document.getElementById('passengerCheckinForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const passengerNameValue = nameField?.value.trim() || currentUser.username;
+      localStorage.setItem(storedQueueNameKey, passengerNameValue);
+      const payload = {
+        name: passengerNameValue,
+        flightNumber: document.getElementById('pFlightNumber').value,
+        seatPreference: document.getElementById('pSeatPreference').value,
+        accountUsername: currentUser.username
+      };
+
+      try {
+        const response = await fetch(`${apiUrl}/queue/add`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || 'Unable to join queue');
+        }
+
+        alert('✅ You have joined the queue! We\'ll keep your status updated.');
+        document.getElementById('passengerCheckinForm').reset();
+        if (nameField) {
+          nameField.value = passengerNameValue;
+        }
+        loadPassengerQueue();
+      } catch (error) {
+        alert('❌ ' + error.message);
+      }
+    });
+
+    async function loadPassengerQueue() {
+      try {
+        const response = await fetch(`${apiUrl}/queue/status`);
+        const result = await response.json();
+
+        document.getElementById('passengerQueueSize').textContent = result.queueSize ?? 0;
+
+        const queueList = document.getElementById('passengerQueueList');
+        if (!result.passengers || result.passengers.length === 0) {
+          queueList.innerHTML = '<p class="empty-message">Queue is currently empty</p>';
+          document.getElementById('passengerQueuePosition').textContent = '—';
+          return;
+        }
+
+        const trackedName = localStorage.getItem(storedQueueNameKey) || currentUser.username;
+        const normalizedTracked = trackedName.trim().toLowerCase();
+        const normalizedAccount = currentUser.username.trim().toLowerCase();
+        const position = result.passengers.findIndex((p) => {
+          const queueName = (p.name || '').trim().toLowerCase();
+          const queueAccount = (p.accountUsername || '').trim().toLowerCase();
+          return queueName === normalizedTracked || queueAccount === normalizedAccount;
+        });
+        document.getElementById('passengerQueuePosition').textContent = position >= 0 ? `#${position + 1}` : 'Not in queue';
+
+        queueList.innerHTML = result.passengers
+          .map((p, index) => `
+            <div class="queue-item ${(() => {
+              const queueName = (p.name || '').trim().toLowerCase();
+              const queueAccount = (p.accountUsername || '').trim().toLowerCase();
+              return queueName === normalizedTracked || queueAccount === normalizedAccount ? 'highlight' : '';
+            })()}">
+              <span class="queue-position">#${index + 1}</span>
+              <div>
+                <strong>${p.name}</strong>
+                <p>Flight: ${p.flightNumber} • Seat: ${p.seatPreference}</p>
+              </div>
+            </div>
+          `)
+          .join('');
+      } catch (error) {
+        console.error('Unable to load queue status:', error);
+      }
+    }
+
+    async function loadMyBoardingPass() {
+      try {
+        const response = await fetch(`${apiUrl}/boarding-pass/recent-for-passenger?username=${encodeURIComponent(currentUser.username)}&name=${encodeURIComponent(localStorage.getItem(storedQueueNameKey) || '')}`);
+        const result = await response.json();
+        const container = document.getElementById('myBoardingPass');
+
+        if (!result.success || !result.boardingPass) {
+          container.innerHTML = '<p class="empty-message">No boarding pass issued yet. Staff will notify you once processed.</p>';
+          return;
+        }
+
+        const bp = result.boardingPass;
+        container.innerHTML = `
+          <div class="boarding-pass">
+            <div class="pass-header">
+              <h3>🎫 ${bp.passId}</h3>
+              <span class="seat-number">${bp.seat}</span>
+            </div>
+            <div class="pass-details">
+              <p><strong>Passenger:</strong> ${bp.passengerName}</p>
+              <p><strong>Flight:</strong> ${bp.flightNumber}</p>
+              <p><strong>Gate:</strong> ${bp.gate}</p>
+              <p><strong>Boarding Time:</strong> ${new Date(bp.boardingTime).toLocaleString()}</p>
+            </div>
+          </div>
+        `;
+      } catch (error) {
+        console.error('Unable to load boarding pass:', error);
+      }
+    }
+
+    document.getElementById('refreshPassengerQueue').addEventListener('click', loadPassengerQueue);
+    document.getElementById('refreshMyPass').addEventListener('click', loadMyBoardingPass);
+
+    document.getElementById('viewBoardingPass').addEventListener('click', () => {
+      const stored = localStorage.getItem('selectedBoardingPass');
+      if (!stored) {
+        alert('ℹ️ We\'ll open your pass once the crew issues it.');
+        return;
+      }
+      window.location.href = 'boarding-pass.html';
+    });
+
+    loadPassengerQueue();
+    loadMyBoardingPass();
+
+    setInterval(() => {
+      loadPassengerQueue();
+      loadMyBoardingPass();
+    }, 15000);
+  </script>
+</body>
+</html>

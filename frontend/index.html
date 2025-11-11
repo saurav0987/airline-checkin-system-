@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SkyHigh Airlines - Home</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <div class="logo">✈️ SkyHigh Airlines</div>
+      <ul class="nav-links">
+        <li><a href="index.html" class="active">Home</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#live">Live</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="login.html">Login</a></li>
+        <li>
+          <button id="themeToggle" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Hero Slider -->
+  <section class="hero-slider">
+    <div class="slider" id="heroSlider" aria-label="Promotional image slider">
+      <div class="slide active" style="background-image: url('https://images.unsplash.com/photo-1529070538774-1843cb3265df?auto=format&fit=crop&w=1600&q=80');">
+        <div class="overlay"></div>
+        <div class="caption">
+          <div>
+            <h1>Let’s get you checked in</h1>
+            <p>Start your trip without the airport rush</p>
+            <a href="passenger-login.html" class="btn btn-primary">Begin check-in</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide" style="background-image: url('https://images.unsplash.com/photo-1504203700686-1f3b0e09a2af?auto=format&fit=crop&w=1600&q=80');">
+        <div class="overlay"></div>
+        <div class="caption">
+          <div>
+            <h1>Skip the airport scramble</h1>
+            <p>Hop into the line from your sofa and breeze through</p>
+            <a href="passenger-login.html" class="btn btn-primary">Jump in the queue</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide" style="background-image: url('https://images.unsplash.com/photo-1482192596544-9eb780fc7f66?auto=format&fit=crop&w=1600&q=80');">
+        <div class="overlay"></div>
+        <div class="caption">
+          <div>
+            <h1>Your boarding pass, ready</h1>
+            <p>Pick your seat and save the pass before you pack</p>
+            <a href="passenger-login.html" class="btn btn-primary">Grab my pass</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide" style="background-image: url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1600&q=80');">
+        <div class="overlay"></div>
+        <div class="caption">
+          <div>
+            <h1>Track every traveller</h1>
+            <p>Monitor the live queue while luggage tags stack up</p>
+            <a href="admin-login.html" class="btn btn-secondary">View dashboard</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide" style="background-image: url('https://images.unsplash.com/photo-1464037866556-6812c9d1c72e?auto=format&fit=crop&w=1600&q=80');">
+        <div class="overlay"></div>
+        <div class="caption">
+          <div>
+            <h1>Luggage sorted in seconds</h1>
+            <p>Tag and load baggage while passengers move to the gate</p>
+            <a href="admin-login.html" class="btn btn-primary">Manage luggage</a>
+          </div>
+        </div>
+      </div>
+
+      <button class="nav prev" aria-label="Previous slide">‹</button>
+      <button class="nav next" aria-label="Next slide">›</button>
+      <div class="dots" aria-label="Slider pagination"></div>
+    </div>
+  </section>
+
+  <!-- Live Snapshot -->
+  <section class="live reveal" id="live">
+    <div class="container">
+      <h2>Live check-in pulse</h2>
+
+      <div class="kpis">
+        <div class="kpi-card">
+          <p class="kpi-label">Passengers in Queue</p>
+          <p class="kpi-value" id="liveQueueCount">—</p>
+        </div>
+        <div class="kpi-card">
+          <p class="kpi-label">Boarding Passes Issued</p>
+          <p class="kpi-value" id="livePassCount">—</p>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>Queue Capacity</span>
+          <span id="queueCapLabel">0 / 20</span>
+        </div>
+        <div class="progress">
+          <div class="bar" id="queueProgressBar" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="live-controls">
+        <button class="btn btn-secondary" id="refreshLive">🔄 Refresh Now</button>
+        <button class="btn btn-success" id="toggleAutoRefresh" data-enabled="true">▶️ Auto: On</button>
+        <small class="updated-at">Last updated: <span id="liveUpdatedAt">—</span></small>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features reveal" id="features">
+    <div class="container">
+      <h2>Why travelers love SkyHigh check-in</h2>
+      <div class="feature-grid">
+        <div class="feature-card tilt" style="--card-bg: url('https://images.unsplash.com/photo-1529070538774-1843cb3265df?auto=format&fit=crop&w=1200&q=80')">
+          <span class="card-eyebrow">Speed</span>
+          <div class="icon">🎫</div>
+          <h3>Quick Check-in</h3>
+          <p>Join our efficient queue system and get processed fast</p>
+        </div>
+        <div class="feature-card tilt" style="--card-bg: url('https://images.unsplash.com/photo-1529074692973-1d11b3380e5b?auto=format&fit=crop&w=1200&q=80')">
+          <span class="card-eyebrow">Digital</span>
+          <div class="icon">📱</div>
+          <h3>Digital Boarding Pass</h3>
+          <p>Get your boarding pass instantly on your device</p>
+        </div>
+        <div class="feature-card tilt" style="--card-bg: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80')">
+          <span class="card-eyebrow">Comfort</span>
+          <div class="icon">💺</div>
+          <h3>Seat Selection</h3>
+          <p>Choose your preferred seat - window, aisle, or middle</p>
+        </div>
+        <div class="feature-card tilt" style="--card-bg: url('https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1200&q=80')">
+          <span class="card-eyebrow">Security</span>
+          <div class="icon">🔒</div>
+          <h3>Secure System</h3>
+          <p>Your data is protected with advanced security</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Actions -->
+  <section class="quick-actions reveal" id="quick-actions">
+    <div class="container">
+      <h2>Need something fast?</h2>
+      <div class="actions-grid">
+        <a class="action-card tilt" href="passenger-login.html" style="--card-bg: url('https://images.unsplash.com/photo-1529070538774-1843cb3265df?auto=format&fit=crop&w=1200&q=80')">
+          <span class="card-eyebrow subtle">Passengers</span>
+          <div class="action-icon">✅</div>
+          <h3>Join Check-in Queue</h3>
+          <p>Start your online check-in now</p>
+        </a>
+        <a class="action-card tilt" href="admin-login.html" style="--card-bg: url('https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=1200&q=80')">
+          <span class="card-eyebrow subtle">Staff</span>
+          <div class="action-icon">🧑‍✈️</div>
+          <h3>Staff Portal</h3>
+          <p>Process passengers and manage boarding</p>
+        </a>
+        <a class="action-card tilt" href="passenger-login.html" style="--card-bg: url('https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=80')">
+          <span class="card-eyebrow subtle">Passengers</span>
+          <div class="action-icon">🎟️</div>
+          <h3>View Boarding Passes</h3>
+          <p>See recently issued passes</p>
+        </a>
+        <a class="action-card tilt" href="admin-login.html" style="--card-bg: url('https://images.unsplash.com/photo-1464037866556-6812c9d1c72e?auto=format&fit=crop&w=1200&q=80')">
+          <span class="card-eyebrow subtle">Live</span>
+          <div class="action-icon">📊</div>
+          <h3>Queue Status</h3>
+          <p>Check the current queue length</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="how-it-works reveal" id="how-it-works">
+    <div class="container">
+      <h2>Here’s how we keep it simple</h2>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-number">1</div>
+          <h3>Login</h3>
+          <p>Sign in as passenger or staff (Google supported)</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">2</div>
+          <h3>Join Queue</h3>
+          <p>Enter your details and join the check-in queue</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">3</div>
+          <h3>Get Processed</h3>
+          <p>Staff processes passengers in FIFO order</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">4</div>
+          <h3>Boarding Pass</h3>
+          <p>Receive a seat and digital boarding pass instantly</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq reveal" id="faq">
+    <div class="container">
+      <h2>Quick answers</h2>
+      <div class="faq-list">
+        <div class="faq-item open">
+          <button class="faq-question">
+            How do I join the check-in queue?
+            <span class="chev">⌄</span>
+          </button>
+          <div class="faq-answer">
+            Go to the dashboard after logging in and fill the check-in form. You’ll be added to the queue instantly.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            Can I choose my seat?
+            <span class="chev">⌄</span>
+          </button>
+          <div class="faq-answer">
+            Yes! Pick window, aisle, or middle as your preference and we’ll assign a seat accordingly.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-question">
+            I’m staff — how do I process passengers?
+            <span class="chev">⌄</span>
+          </button>
+          <div class="faq-answer">
+            Login with a staff account and use “Process Next Passenger” on the dashboard. You can also undo the last boarding pass.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Support -->
+  <section class="support reveal" id="support">
+    <div class="container">
+      <h2>We’re here for you</h2>
+      <div class="support-grid">
+        <div class="support-card tilt">
+          <div class="support-icon">❓</div>
+          <h3>FAQ</h3>
+          <p>Find answers to common questions about check-in</p>
+        </div>
+        <div class="support-card tilt">
+          <div class="support-icon">💬</div>
+          <h3>Contact Support</h3>
+          <p>Email: support@skyhigh.example.com</p>
+        </div>
+        <div class="support-card tilt">
+          <div class="support-icon">📄</div>
+          <h3>Baggage Policy</h3>
+          <p>Know what you can carry and baggage limits</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2024 SkyHigh Airlines. All rights reserved.</p>
+  </footer>
+
+  <!-- Page script -->
+  <script src="js/home.js"></script>
+</body>
+</html>

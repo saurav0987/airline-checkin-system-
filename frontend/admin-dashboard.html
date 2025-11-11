@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - SkyHigh Airlines</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="dashboard-page admin-dashboard">
+  <div class="dashboard-background" aria-hidden="true">
+    <div class="dashboard-background__slide active"></div>
+    <div class="dashboard-background__slide"></div>
+    <div class="dashboard-background__slide"></div>
+    <div class="dashboard-background__slide"></div>
+    <div class="dashboard-background__slide"></div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container">
+      <div class="logo">✈️ SkyHigh Airlines</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><span id="roleIndicator" class="role-chip">—</span></li>
+        <li><span id="userDisplay" class="nav-user"></span></li>
+        <li><a href="#" id="logoutBtn">Logout</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <section class="dashboard">
+    <div class="container">
+      <div class="dashboard-header">
+        <h1>Operations control centre</h1>
+        <p class="dashboard-tagline">Monitor passengers, issue boarding passes, and keep luggage flowing smoothly.</p>
+      </div>
+
+      <div class="card bg-airside">
+        <h2>Add a traveller to the queue</h2>
+        <form id="checkinForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="passengerName">Passenger Name</label>
+              <input type="text" id="passengerName" required />
+            </div>
+            <div class="form-group">
+              <label for="flightNumber">Flight Number</label>
+              <input type="text" id="flightNumber" placeholder="e.g., SH123" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="seatPreference">Seat Preference</label>
+            <select id="seatPreference" required>
+              <option value="any">Any</option>
+              <option value="window">Window</option>
+              <option value="aisle">Aisle</option>
+              <option value="middle">Middle</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Join Queue</button>
+        </form>
+      </div>
+
+      <div class="card bg-terminal">
+        <div class="card-header">
+          <h2>Who’s waiting right now</h2>
+          <button class="btn btn-secondary" id="refreshQueue">🔄 Refresh</button>
+        </div>
+        <div class="stats">
+          <div class="stat-box">
+            <h3 id="queueSize">0</h3>
+            <p>Passengers in Queue</p>
+          </div>
+        </div>
+        <div id="queueList"></div>
+      </div>
+
+      <div class="card bg-crew" id="staffControls" hidden>
+        <h2>Crew tools</h2>
+        <div class="button-group">
+          <button class="btn btn-success" id="processNextBtn">✅ Process Next Passenger</button>
+          <button class="btn btn-warning" id="undoLastBtn">↩️ Undo Last Boarding Pass</button>
+          <button class="btn btn-primary" id="viewPassBtn">🎫 Open Boarding Pass Page</button>
+        </div>
+      </div>
+
+      <div class="card reveal bg-stack">
+        <div class="card-header">
+          <h2>Boarding pass stack</h2>
+          <button class="btn btn-secondary" id="refreshStack">🔄 Refresh</button>
+        </div>
+        <p class="stack-subtitle">Most recent boarding passes appear on top of the stack.</p>
+        <div class="stack-visual" id="stackVisual"></div>
+      </div>
+
+      <div class="card reveal luggage-card bg-luggage">
+        <div class="card-header">
+          <h2>Luggage loading stack</h2>
+          <span class="card-badge">LIFO</span>
+        </div>
+        <p class="stack-subtitle">Tag each bag after issuing a boarding pass. Latest bag sits on top.</p>
+        <form class="luggage-form" id="luggageForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bagTag">Bag Tag</label>
+              <input type="text" id="bagTag" placeholder="e.g., BG-204" required />
+            </div>
+            <div class="form-group">
+              <label for="bagOwner">Passenger Name (optional)</label>
+              <input type="text" id="bagOwner" placeholder="Passenger" />
+            </div>
+          </div>
+          <div class="button-group">
+            <button type="submit" class="btn btn-primary">➕ Push Bag</button>
+            <button type="button" class="btn btn-warning" id="popBagBtn">➖ Pop Top Bag</button>
+            <button type="button" class="btn btn-secondary" id="resetBagsBtn">♻️ Reset</button>
+          </div>
+        </form>
+        <div class="luggage-context" id="luggageContext"></div>
+        <div id="luggageStack" class="luggage-stack"></div>
+      </div>
+
+      <div class="card bg-issued">
+        <div class="card-header">
+          <h2>Freshly issued passes</h2>
+          <button class="btn btn-secondary" id="refreshPasses">🔄 Refresh</button>
+        </div>
+        <div id="boardingPassList"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2024 SkyHigh Airlines. All rights reserved.</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script>
+    const apiUrl = typeof API_URL !== 'undefined' ? API_URL : 'http://localhost:3000/api';
+    const allowedAdminRoles = ['admin', 'staff'];
+
+    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+    if (!currentUser) {
+      window.location.href = 'admin-login.html';
+    } else if (!allowedAdminRoles.includes(currentUser.role)) {
+      window.location.href = 'passenger-dashboard.html';
+    }
+
+    if (!currentUser || !allowedAdminRoles.includes(currentUser.role)) {
+      throw new Error('Redirecting to appropriate portal.');
+    }
+
+    document.getElementById('userDisplay').textContent = `Welcome, ${currentUser.username}`;
+    const roleIndicator = document.getElementById('roleIndicator');
+    if (roleIndicator) {
+      roleIndicator.textContent = currentUser.role === 'staff' ? 'Crew' : 'Admin';
+    }
+
+    if (currentUser.role === 'staff') {
+      document.getElementById('staffControls').hidden = false;
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem('currentUser');
+      window.location.href = 'login.html';
+    });
+
+    const luggageStack = [];
+
+    function pushBagOntoStack(event) {
+      event.preventDefault();
+      const tagInput = document.getElementById('bagTag');
+      const ownerInput = document.getElementById('bagOwner');
+
+      const tagValue = tagInput.value.trim();
+      const ownerValue = ownerInput.value.trim();
+
+      if (!tagValue) {
+        alert('Please provide a bag tag before pushing onto stack.');
+        return;
+      }
+
+      if (luggageStack.some((bag) => bag.tag.toLowerCase() === tagValue.toLowerCase())) {
+        alert('Bag tag already exists in the stack. Use a unique tag or pop existing one first.');
+        return;
+      }
+
+      luggageStack.unshift({
+        tag: tagValue,
+        owner: ownerValue || 'Unknown Passenger',
+        addedAt: new Date().toISOString()
+      });
+
+      tagInput.value = '';
+      ownerInput.value = '';
+
+      renderLuggageStack();
+    }
+
+    function popBagFromStack() {
+      if (!luggageStack.length) {
+        alert('Stack is empty. Add bags before popping.');
+        return;
+      }
+
+      const removed = luggageStack.shift();
+      alert(`Popped bag ${removed.tag} belonging to ${removed.owner}.`);
+      renderLuggageStack();
+    }
+
+    function resetBagStack() {
+      if (!luggageStack.length) {
+        alert('Stack already empty.');
+        return;
+      }
+
+      if (confirm('Clear all bags from the stack?')) {
+        luggageStack.length = 0;
+        renderLuggageStack();
+      }
+    }
+
+    function renderLuggageStack() {
+      const container = document.getElementById('luggageStack');
+      if (!container) return;
+
+      if (!luggageStack.length) {
+        container.innerHTML = '<div class="stack-empty">No bags loaded yet. Use Push to add luggage in LIFO order.</div>';
+        return;
+      }
+
+      container.innerHTML = luggageStack
+        .map((bag, index) => {
+          const isTop = index === 0;
+          return `
+            <div class="luggage-item ${isTop ? 'top' : ''}">
+              <div class="luggage-tag">${bag.tag}</div>
+              <div class="luggage-details">
+                <p>${bag.owner}</p>
+                <small>${isTop ? 'Top of stack' : `Position #${index + 1}`}</small>
+                <small>Loaded: ${new Date(bag.addedAt).toLocaleTimeString()}</small>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    document.getElementById('checkinForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const data = {
+        name: document.getElementById('passengerName').value,
+        flightNumber: document.getElementById('flightNumber').value,
+        seatPreference: document.getElementById('seatPreference').value
+      };
+
+      try {
+        const response = await fetch(`${apiUrl}/queue/add`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('✅ Successfully added to queue!');
+          document.getElementById('checkinForm').reset();
+          loadQueueStatus();
+        } else {
+          alert(result.message || 'Unable to add to queue.');
+        }
+      } catch (error) {
+        alert('❌ Error: ' + error.message);
+      }
+    });
+
+    async function loadQueueStatus() {
+      try {
+        const response = await fetch(`${apiUrl}/queue/status`);
+        const result = await response.json();
+
+        document.getElementById('queueSize').textContent = result.queueSize;
+
+        const queueList = document.getElementById('queueList');
+        if (!result.passengers || result.passengers.length === 0) {
+          queueList.innerHTML = '<p class="empty-message">Queue is empty</p>';
+        } else {
+          queueList.innerHTML = result.passengers
+            .map((p, index) => `
+              <div class="queue-item">
+                <span class="queue-position">#${index + 1}</span>
+                <div>
+                  <strong>${p.name}</strong>
+                  <p>Flight: ${p.flightNumber} | Seat: ${p.seatPreference}</p>
+                </div>
+              </div>
+            `)
+            .join('');
+        }
+      } catch (error) {
+        console.error('Error loading queue:', error);
+      }
+    }
+
+    document.getElementById('processNextBtn')?.addEventListener('click', async () => {
+      try {
+        const response = await fetch(`${apiUrl}/queue/process`, {
+          method: 'POST'
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          localStorage.setItem('selectedBoardingPass', JSON.stringify(result.boardingPass));
+          alert(`✅ Processed: ${result.passenger.name}\n🎫 Boarding Pass: ${result.boardingPass.passId}`);
+          loadQueueStatus();
+          loadBoardingPasses();
+          loadStackState();
+        } else {
+          alert(result.message);
+        }
+      } catch (error) {
+        alert('❌ Error: ' + error.message);
+      }
+    });
+
+    document.getElementById('undoLastBtn')?.addEventListener('click', async () => {
+      try {
+        const response = await fetch(`${apiUrl}/boarding-pass/undo`, {
+          method: 'POST'
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert(`↩️ Cancelled Boarding Pass: ${result.boardingPass.passId}`);
+          loadBoardingPasses();
+        } else {
+          alert(result.message);
+        }
+      } catch (error) {
+        alert('❌ Error: ' + error.message);
+      }
+    });
+
+    async function loadBoardingPasses() {
+      try {
+        const response = await fetch(`${apiUrl}/boarding-pass/all`);
+        const result = await response.json();
+
+        const passList = document.getElementById('boardingPassList');
+        if (!result.boardingPasses || result.boardingPasses.length === 0) {
+          passList.innerHTML = '<p class="empty-message">No boarding passes issued yet</p>';
+        } else {
+          passList.innerHTML = result.boardingPasses
+            .map((bp) => `
+              <div class="boarding-pass">
+                <div class="pass-header">
+                  <h3>🎫 ${bp.passId}</h3>
+                  <span class="seat-number">${bp.seat}</span>
+                </div>
+                <div class="pass-details">
+                  <p><strong>Passenger:</strong> ${bp.passengerName}</p>
+                  <p><strong>Flight:</strong> ${bp.flightNumber}</p>
+                  <p><strong>Gate:</strong> ${bp.gate}</p>
+                  <p><strong>Boarding Time:</strong> ${new Date(bp.boardingTime).toLocaleString()}</p>
+                </div>
+              </div>
+            `)
+            .join('');
+        }
+      } catch (error) {
+        console.error('Error loading boarding passes:', error);
+      }
+    }
+
+    document.getElementById('refreshQueue').addEventListener('click', loadQueueStatus);
+    document.getElementById('refreshPasses').addEventListener('click', loadBoardingPasses);
+    document.getElementById('refreshStack').addEventListener('click', loadStackState);
+    document.getElementById('viewPassBtn')?.addEventListener('click', openBoardingPassPage);
+    document.getElementById('luggageForm').addEventListener('submit', submitBagTag);
+    document.getElementById('popBagBtn').addEventListener('click', popBagFromStack);
+    document.getElementById('resetBagsBtn').addEventListener('click', resetBagStack);
+
+    loadQueueStatus();
+    loadBoardingPasses();
+    loadStackState();
+    loadLuggageStack();
+    syncLatestBoardingPass();
+
+    setInterval(() => {
+      loadQueueStatus();
+      loadBoardingPasses();
+      loadStackState();
+      loadLuggageStack();
+    }, 10000);
+
+    async function loadStackState() {
+      try {
+        const response = await fetch(`${apiUrl}/boarding-pass/stack/state`);
+        const result = await response.json();
+
+        const stackVisual = document.getElementById('stackVisual');
+        const cards = result.stack ?? [];
+
+        if (!cards.length) {
+          stackVisual.innerHTML = '<div class="stack-empty">Stack is empty — process passengers to populate it.</div>';
+          return;
+        }
+
+        stackVisual.innerHTML = cards
+          .map((bp, index) => {
+            const isTop = index === 0;
+            const issued = new Date(bp.issuedAt).toLocaleString();
+            return `
+              <div class="stack-card ${isTop ? 'top' : ''}" data-label="${isTop ? 'Top' : `#${index + 1}`}">
+                <h4>${bp.passengerName}</h4>
+                <p>Pass ID: <strong>${bp.passId}</strong></p>
+                <p>Flight ${bp.flightNumber} • Seat ${bp.seat}</p>
+                <small>Issued: ${issued}</small>
+              </div>
+            `;
+          })
+          .join('');
+      } catch (error) {
+        console.error('Error loading stack state:', error);
+      }
+    }
+
+    let latestBoardingPass = null;
+
+    function syncLatestBoardingPass() {
+      const stored = localStorage.getItem('selectedBoardingPass');
+      if (!stored) return;
+      try {
+        latestBoardingPass = JSON.parse(stored);
+        updateLuggageContext();
+      } catch (err) {
+        console.warn('Failed to parse stored boarding pass:', err);
+      }
+    }
+
+    function updateLuggageContext() {
+      const context = document.getElementById('luggageContext');
+      const ownerInput = document.getElementById('bagOwner');
+      if (!context || !ownerInput) return;
+
+      if (!latestBoardingPass) {
+        context.innerHTML = '<small>No recent boarding pass selected. Process a passenger to tag luggage.</small>';
+        ownerInput.value = '';
+        return;
+      }
+
+      ownerInput.value = latestBoardingPass.passengerName ?? '';
+      context.innerHTML = `
+        <div class="luggage-context-card">
+          <strong>Latest Boarding Pass:</strong>
+          <p>${latestBoardingPass.passengerName} • ${latestBoardingPass.passId}</p>
+          <small>Flight ${latestBoardingPass.flightNumber} • Seat ${latestBoardingPass.seat}</small>
+        </div>
+      `;
+    }
+
+    async function openBoardingPassPage() {
+      try {
+        const response = await fetch(`${apiUrl}/boarding-pass/recent`);
+        const result = await response.json();
+
+        if (!result.success || !result.boardingPass) {
+          alert('ℹ️ Generate a boarding pass first by processing a passenger.');
+          return;
+        }
+
+        localStorage.setItem('selectedBoardingPass', JSON.stringify(result.boardingPass));
+        window.location.href = 'boarding-pass.html';
+      } catch (error) {
+        alert('❌ Unable to open boarding pass page: ' + error.message);
+      }
+    }
+
+    async function submitBagTag(event) {
+      event.preventDefault();
+      const tagInput = document.getElementById('bagTag');
+      const ownerInput = document.getElementById('bagOwner');
+      const tagValue = tagInput.value.trim();
+
+      if (!tagValue) {
+        alert('Enter a bag tag first.');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${apiUrl}/luggage/add`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tag: tagValue,
+            passengerName: ownerInput.value.trim() || latestBoardingPass?.passengerName,
+            passId: latestBoardingPass?.passId || null
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || 'Unable to add bag');
+        }
+
+        tagInput.value = '';
+        loadLuggageStack();
+      } catch (error) {
+        alert('❌ ' + error.message);
+      }
+    }
+
+    async function popBagFromStack() {
+      try {
+        const response = await fetch(`${apiUrl}/luggage/pop`, { method: 'POST' });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || 'No bags to pop');
+        }
+        alert(`Popped bag ${result.bag.tag}`);
+        loadLuggageStack();
+      } catch (error) {
+        alert('❌ ' + error.message);
+      }
+    }
+
+    async function resetBagStack() {
+      if (!confirm('Clear all bags from the stack?')) return;
+      try {
+        const response = await fetch(`${apiUrl}/luggage/reset`, { method: 'POST' });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || 'Unable to reset stack');
+        }
+        loadLuggageStack();
+      } catch (error) {
+        alert('❌ ' + error.message);
+      }
+    }
+
+    async function loadLuggageStack() {
+      try {
+        const response = await fetch(`${apiUrl}/luggage/state`);
+        const result = await response.json();
+        const container = document.getElementById('luggageStack');
+        if (!container) return;
+
+        if (!result.stack || result.stack.length === 0) {
+          container.innerHTML = '<div class="stack-empty">No bags loaded yet. Tag luggage after issuing a boarding pass.</div>';
+          return;
+        }
+
+        container.innerHTML = result.stack
+          .map((bag, index) => {
+            const isTop = index === 0;
+            return `
+              <div class="luggage-item ${isTop ? 'top' : ''}">
+                <div class="luggage-tag">${bag.tag}</div>
+                <div class="luggage-details">
+                  <p>${bag.passengerName || 'Unknown Passenger'}</p>
+                  <small>${bag.passId ? `Pass ${bag.passId}` : 'No pass linked'}</small>
+                  <small>${isTop ? 'Top of stack' : `Position #${index + 1}`}</small>
+                  <small>Loaded: ${bag.addedAt ? new Date(bag.addedAt).toLocaleTimeString() : ''}</small>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      } catch (error) {
+        console.error('Error loading luggage stack:', error);
+      }
+    }
+  </script>
+</body>
+</html>

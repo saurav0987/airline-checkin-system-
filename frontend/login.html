@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="google-client-id" content="171726993383-r4c9vvl8fp57a08b9sv9rl7pjdsv2rm5.apps.googleusercontent.com" />
+
+  <title>Login - SkyHigh Airlines</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="login-page portal-login">
+  <canvas id="loginAurora" aria-hidden="true"></canvas>
+  <div class="login-background" aria-hidden="true">
+    <div class="login-background__slide active"></div>
+    <div class="login-background__slide"></div>
+    <div class="login-background__slide"></div>
+    <div class="login-background__slide"></div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container">
+      <div class="logo">✈️ SkyHigh Airlines</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="login.html" class="active">Login</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <section class="login-selector">
+    <div class="container">
+      <div class="selector-heading">
+        <h1>Choose your SkyHigh portal</h1>
+        <p>Pick the experience tailored to your journey.</p>
+      </div>
+
+      <div class="login-selector__grid">
+        <article class="portal-card glass-card">
+          <div class="portal-card__badge">Passengers</div>
+          <h2>Passenger Login</h2>
+          <p>Check in online, monitor your queue position, and keep boarding passes handy.</p>
+          <ul class="portal-highlights">
+            <li>Join the queue remotely</li>
+            <li>Track your boarding status</li>
+            <li>Access recent boarding passes</li>
+          </ul>
+          <a href="passenger-login.html" class="btn btn-primary">Continue as Passenger</a>
+        </article>
+
+        <article class="portal-card glass-card">
+          <div class="portal-card__badge portal-card__badge--staff">Crew</div>
+          <h2>Admin &amp; Crew Login</h2>
+          <p>Manage the live queue, issue boarding passes, and oversee luggage operations.</p>
+          <ul class="portal-highlights">
+            <li>Process passengers in real time</li>
+            <li>Undo and review boarding passes</li>
+            <li>Stay ahead with live stack insights</li>
+          </ul>
+          <a href="admin-login.html" class="btn btn-secondary">Continue as Admin</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2024 SkyHigh Airlines. All rights reserved.</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
